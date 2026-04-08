@@ -1,0 +1,113 @@
+#include <iostream>
+#include <string>
+#include <vector>
+
+using namespace std;
+
+// 1. Khai báo cấu trúc
+struct File {
+    string fileName;
+    double size; // Đơn vị: GB
+    long timestamp; // Giả định định dạng số để so sánh
+};
+
+struct Node {
+    File data;
+    Node* next;
+};
+
+// Hàm tạo node mới
+Node* createNode(string name, double size, long time) {
+    Node* newNode = new Node();
+    newNode->data = {name, size, time};
+    newNode->next = nullptr;
+    return newNode;
+}
+
+// 2. Chèn file theo thứ tự thời gian
+void insertByTime(Node*& head, string name, double size, long time) {
+    Node* newNode = createNode(name, size, time);
+    if (!head || head->data.timestamp >= time) {
+        newNode->next = head;
+        head = newNode;
+        return;
+    }
+    Node* curr = head;
+    while (curr->next && curr->next->data.timestamp < time) {
+        curr = curr->next;
+    }
+    newNode->next = curr->next;
+    curr->next = newNode;
+}
+
+// 3. Tính tổng kích thước
+double calculateTotalSize(Node* head) {
+    double total = 0;
+    Node* curr = head;
+    while (curr) {
+        total += curr->data.size;
+        curr = curr->next;
+    }
+    return total;
+}
+
+// Hàm hỗ trợ: Xóa node có kích thước nhỏ nhất
+void removeSmallest(Node*& head) {
+    if (!head) return;
+
+    Node *curr = head, *prev = nullptr;
+    Node *minNode = head, *minPrev = nullptr;
+    double minSize = head->data.size;
+
+    while (curr->next) {
+        if (curr->next->data.size < minSize) {
+            minSize = curr->next->data.size;
+            minPrev = curr;
+            minNode = curr->next;
+        }
+        curr = curr->next;
+    }
+
+    if (minNode == head) head = head->next;
+    else minPrev->next = minNode->next;
+
+    delete minNode;
+}
+
+// 4. Sao lưu vào USB (Loại bỏ dần file nhỏ nhất)
+void backupToUSB(Node*& head, double limit = 32.0) {
+    while (calculateTotalSize(head) > limit && head != nullptr) {
+        removeSmallest(head);
+    }
+}
+
+void printList(Node* head) {
+    while (head) {
+        cout << "[" << head->data.fileName << " | " << head->data.size << "GB | " << head->data.timestamp << "] -> ";
+        head = head->next;
+    }
+    cout << "NULL" << endl;
+}
+
+int main() {
+    Node* documentDir = nullptr;
+
+    // Giả lập copy-paste file
+    insertByTime(documentDir, "report.docx", 10.5, 1712470000);
+    insertByTime(documentDir, "video.mp4", 25.0, 1712460000);
+    insertByTime(documentDir, "photo.jpg", 2.0, 1712480000);
+    insertByTime(documentDir, "data.zip", 5.0, 1712450000);
+
+    cout << "Danh sach ban dau (sap xep theo thoi gian):" << endl;
+    printList(documentDir);
+
+    cout << "Tong kich thuoc: " << calculateTotalSize(documentDir) << " GB" << endl;
+
+    cout << "\nThuc hien sao luu vao USB 32GB..." << endl;
+    backupToUSB(documentDir, 32.0);
+
+    cout << "Danh sach sau khi sao luu:" << endl;
+    printList(documentDir);
+
+    return 0;
+}
